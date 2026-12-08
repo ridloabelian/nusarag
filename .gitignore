@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.tar.gz
+.colab_fuse.pid
+.colab-sessions/
+logs/*.log
+.env
+.env.*
+artifacts/
+data/nusarag_bench/*.jsonl
+data/nusarag_bench/demo_kb.json
+space_playground/demo_kb_index.json
+scripts/colab_exec_wait.py

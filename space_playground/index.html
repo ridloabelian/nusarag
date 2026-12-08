@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NusaRAG Playground — 8K Client-Side Indonesian Asymmetric RAG</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>🔍 NusaRAG v1.0 — Indonesian Asymmetric 8K RAG Playground</h1>
+      <p>
+        Mesin pencari semantik bahasa Indonesia <strong>100% client-side di browser</strong> (ONNX Runtime Web WASM, verifikasi Web Crypto SHA-256, &amp; Cache Browser) — dirancang menjembatani singkatan WA, campur kode daerah (Jawa, Sunda, Minang, Batak, Makassar), dan Indo-Inggris terhadap dokumen resmi hingga 8.192 token.
+      </p>
+      <div class="badges">
+        <span class="badge">mmBERT-small 8,192-Token RoPE</span>
+        <span class="badge">Matryoshka 384d → 64d</span>
+        <span class="badge">Selective QUInt8 ONNX (162.85 MB)</span>
+        <span class="badge">Qwen3-Reranker-0.6B Stage-2</span>
+        <span class="badge">Zero Server Upload</span>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-target="panel-search">Pencarian Semantik vs BM25</button>
+      <button class="tab-btn" data-target="panel-bench">Benchmark Multi-Suite</button>
+      <button class="tab-btn" data-target="panel-code">Quickstart Produksi</button>
+    </div>
+
+    <section class="card panel-tab active" id="panel-search">
+      <div style="margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Contoh Pertanyaan Nyata Warga Indonesia:</div>
+      <div class="presets" id="preset-wrap"></div>
+
+      <textarea id="query-input" rows="3" placeholder="Ketik pertanyaan dengan bahasa santai WA, singkatan, atau campur bahasa daerah...">min kl bpjs pbi mati trs sesek napas berat lgsg masuk ugd rs bs dijamin dulu ga?</textarea>
+
+      <div class="controls">
+        <div class="dim-group">
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;">Matryoshka Dim:</span>
+          <button type="button" class="dim-pill active" data-dim="384">384d (100%)</button>
+          <button type="button" class="dim-pill" data-dim="256">256d (67% RAM)</button>
+          <button type="button" class="dim-pill" data-dim="128">128d (33% RAM)</button>
+          <button type="button" class="dim-pill" data-dim="64">64d (17% RAM)</button>
+        </div>
+        <button id="search-btn" class="btn-primary" type="button" disabled>Cari Sekarang (Client-Side)</button>
+      </div>
+
+      <div class="status-bar" id="status-bar">Memulai runtime...</div>
+
+      <div class="grid-2">
+        <div>
+          <h3 style="margin: 0 0 8px; color: var(--good);">🧠 NusaRAG-mmBERT QUInt8 ONNX (8K Semantik)</h3>
+          <div id="neural-results"><p style="color: var(--muted); font-size: 0.86rem;">Klik preset atau ketik pertanyaan lalu tekan Cari Sekarang.</p></div>
+        </div>
+        <div>
+          <h3 style="margin: 0 0 8px; color: var(--warn);">🔤 Lexical BM25 Baseline (Keyword Only)</h3>
+          <div id="bm25-results"><p style="color: var(--muted); font-size: 0.86rem;">Perbandingan ranking berbasis kata kunci muncul di sini.</p></div>
+        </div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid #1f2937; margin: 18px 0;" />
+      <details>
+        <summary style="cursor: pointer; font-weight: 600; font-size: 0.9rem; color: #93c5fd;">
+          ➕ Tambah Dokumen SOP / Aturan Kustom Sendiri Langsung di Browser
+        </summary>
+        <div style="margin-top: 10px; display: grid; gap: 8px;">
+          <input id="custom-doc-title" type="text" placeholder="Judul dokumen (mis. Kebijakan Cuti Kantor 2026)" />
+          <textarea id="custom-doc-text" rows="3" placeholder="Tempel teks aturan berbahasa Indonesia untuk di-embed real-time oleh QUInt8 ONNX di browser Anda..."></textarea>
+          <button id="add-doc-btn" class="btn-secondary" type="button" disabled>Tambah ke Indeks Browser</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card panel-tab" id="panel-bench">
+      <h2>Evaluasi Jujur 4-Suite (`NusaRAG-Bench` + `TyDiQA-ID` Validation)</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Seluruh pemisahan data dijamin <code>0</code> kebocoran cluster/pertanyaan/dokumen antar-split serta dibandingkan adil melawan baseline populer Indonesia (<code>LazarusNLP/all-indo-e5-small-v4</code>, <code>madebyaris/rerank-indonesia</code>, <code>BM25Okapi</code>, dan model untuned).
+      </p>
+      <div id="nusarag-bench-tables">
+        <h3>1. Stage-1 Dense Retriever &amp; Baselines (<code>nDCG@10</code> &amp; <code>Recall@10</code>)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Model / Konfigurasi</th>
+              <th>WA Slang (n=500)</th>
+              <th>Regional Code-Mix (n=500)</th>
+              <th>Long-Context Traps (n=300, &gt;=660w)</th>
+              <th>TyDiQA-ID Val (n=565, 0-leak)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Untuned <code>jhu-clsp/mmBERT-small</code></td>
+              <td>0.2947 (0.5060 R@10)</td>
+              <td>0.2334 (0.4600 R@10)</td>
+              <td>0.0000 (0.0000 R@10)</td>
+              <td>0.2066 (0.3097 R@10)</td>
+            </tr>
+            <tr>
+              <td><code>BM25Okapi</code> (Lexical Baseline)</td>
+              <td><strong>0.8791</strong> (0.9440 R@10)</td>
+              <td><strong>0.8734</strong> (0.9460 R@10)</td>
+              <td><strong>0.8890</strong> (0.9433 R@10)</td>
+              <td>0.9166 (0.9646 R@10)</td>
+            </tr>
+            <tr>
+              <td><code>LazarusNLP/all-indo-e5-small-v4</code> (128 tok)</td>
+              <td>0.8266 (0.9560 R@10)</td>
+              <td>0.8100 (0.9540 R@10)</td>
+              <td>0.0488 (0.0000 R@1 / 0.1367 R@10)</td>
+              <td><strong>0.9747</strong> (0.9965 R@10)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-mmBERT (PyTorch FP16, 384d)</strong></td>
+              <td><strong>0.8368</strong> (0.9560 R@10)</td>
+              <td><strong>0.8352</strong> (0.9520 R@10)</td>
+              <td>0.7078 (0.8200 R@10)</td>
+              <td>0.9416 (0.9805 R@10)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-mmBERT (PyTorch FP16, 256d)</strong></td>
+              <td>0.8204 (0.9520 R@10)</td>
+              <td>0.8208 (0.9640 R@10)</td>
+              <td><strong>0.7378</strong> (0.8433 R@10)</td>
+              <td>0.9401 (0.9788 R@10)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-mmBERT (INT8 ONNX, 384d)</strong></td>
+              <td>0.8190 (0.9480 R@10)</td>
+              <td>0.8240 (0.9500 R@10)</td>
+              <td>0.6952 (0.8167 R@10)</td>
+              <td>0.9396 (0.9770 R@10)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-mmBERT (INT8 ONNX, 256d)</strong></td>
+              <td>0.8058 (0.9420 R@10)</td>
+              <td>0.8144 (0.9520 R@10)</td>
+              <td><strong>0.7163</strong> (0.8367 R@10)</td>
+              <td>0.9381 (0.9805 R@10)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-mmBERT (INT8 ONNX, 128d)</strong></td>
+              <td>0.7990 (0.9200 R@10)</td>
+              <td>0.8108 (0.9320 R@10)</td>
+              <td>0.6703 (0.8000 R@10)</td>
+              <td>0.9298 (0.9752 R@10)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-mmBERT (INT8 ONNX, 64d)</strong></td>
+              <td>0.7352 (0.8760 R@10)</td>
+              <td>0.7461 (0.8840 R@10)</td>
+              <td>0.5804 (0.7133 R@10)</td>
+              <td>0.8949 (0.9611 R@10)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin-top: 20px;">2. Audit Kuantisasi Selektif ONNX (<code>QUInt8</code>, 24 Mixed Probe hingga 1.536 Token)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Kandidat Resep</th>
+              <th>Ukuran (MB)</th>
+              <th>Node FP32</th>
+              <th>Mean Cosine</th>
+              <th>Min Cosine</th>
+              <th>Min Cos Long Docs</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>C1_no_reduce_fp32_attn</code></td>
+              <td>135.08 MB</td>
+              <td>44</td>
+              <td>0.8589</td>
+              <td>0.7668</td>
+              <td>0.7668</td>
+              <td>Terlalu drop</td>
+            </tr>
+            <tr>
+              <td><strong><code>C2_no_reduce_fp32_attn_mlp_wo</code></strong></td>
+              <td><strong>162.85 MB</strong></td>
+              <td><strong>66</strong></td>
+              <td><strong>0.9946</strong></td>
+              <td><strong>0.9870</strong></td>
+              <td><strong>0.9944</strong></td>
+              <td><strong>Dipilih (26.4 ms/q)</strong></td>
+            </tr>
+            <tr>
+              <td><code>C3_no_reduce_fp32_attn_mlp_wo_top4</code></td>
+              <td>179.63 MB</td>
+              <td>78</td>
+              <td>0.9951</td>
+              <td>0.9874</td>
+              <td>0.9952</td>
+              <td>Lebih besar</td>
+            </tr>
+            <tr>
+              <td><code>C4_no_reduce_fp32_attn_mlp_top6</code></td>
+              <td>228.31 MB</td>
+              <td>100</td>
+              <td>0.9972</td>
+              <td>0.9909</td>
+              <td>0.9968</td>
+              <td>Terlalu besar</td>
+            </tr>
+            <tr>
+              <td><code>C5_gather_only_int8</code></td>
+              <td>255.15 MB</td>
+              <td>Encoder FP32</td>
+              <td>0.9999</td>
+              <td>0.9998</td>
+              <td>0.9999</td>
+              <td>Terlalu besar</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin-top: 20px;">3. Stage-2 Cross-Encoder Reranking di Atas Pool Top-20 INT8 ONNX</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Stage-2 Reranker</th>
+              <th>WA Slang (R@20=0.9680)</th>
+              <th>Regional Code-Mix (R@20=0.9680)</th>
+              <th>Long Traps (R@20=0.8667)</th>
+              <th>TyDiQA-ID Val (R@20=0.9841)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>madebyaris/rerank-indonesia</code> (512 cap)</td>
+              <td>0.5774 (0.4220 R@1)</td>
+              <td>0.3599 (0.2000 R@1)</td>
+              <td><strong>0.4465</strong> (0.8000 R@10)</td>
+              <td>0.9703 (0.9522 R@1)</td>
+            </tr>
+            <tr>
+              <td>Untuned <code>Qwen/Qwen3-Reranker-0.6B</code></td>
+              <td><strong>0.9039</strong> (0.8420 R@1)</td>
+              <td><strong>0.8921</strong> (0.8180 R@1)</td>
+              <td>0.3644 (0.7367 R@10)</td>
+              <td>0.9757 (0.9664 R@1)</td>
+            </tr>
+            <tr>
+              <td><strong>NusaRAG-Qwen3-Reranker-0.6B (Merged FP16)</strong></td>
+              <td>0.8534 (0.7980 R@1)</td>
+              <td>0.8553 (0.8000 R@1)</td>
+              <td>0.4433 (<strong>0.8433 R@10</strong>)</td>
+              <td><strong>0.9759</strong> (<strong>0.9841 R@10</strong>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card panel-tab" id="panel-code">
+      <h2>Quickstart Produksi</h2>
+      <h3>1. Stage-1 Bi-Encoder (`SentenceTransformers` Matryoshka 8K)</h3>
+      <pre class="codeblock"><code>from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer("ridloabelian/nusarag-mmbert-embed-onnx", truncate_dim=128)
+q_vec = model.encode(["min kl bpjs pbi mati masuk ugd ditanggung ga?"], prompt_name="query", normalize_embeddings=True)
+d_vec = model.encode(["Peserta nonaktif dalam kondisi gawat darurat IGD ditangani medis dahulu..."], prompt_name="document", normalize_embeddings=True)</code></pre>
+      <h3>2. Zero-PyTorch Edge CPU (`onnxruntime`)</h3>
+      <pre class="codeblock"><code>pip install onnxruntime tokenizers numpy
+hf download ridloabelian/nusarag-mmbert-embed-onnx --local-dir ./nusarag-onnx
+python ./nusarag-onnx/inference_example.py --dim 128 --query "punten kang cara gabung npwp istri ke suami?"</code></pre>
+      <h3>3. Stage-2 Cross-Encoder Reranker (`Qwen3-Reranker-0.6B`)</h3>
+      <pre class="codeblock"><code>from sentence_transformers import CrossEncoder
+import torch
+
+reranker = CrossEncoder("ridloabelian/nusarag-qwen3-reranker-0.6b")
+scores = reranker.predict([["min kl bpjs mati masuk ugd?", "Peserta IGD gawat darurat ditangani medis dahulu..."]], activation_fn=torch.nn.Sigmoid())</code></pre>
+      <p style="color: var(--muted); font-size: 0.88rem;">
+        Ekosistem:
+        <a href="https://huggingface.co/datasets/ridloabelian/nusarag-bench" target="_blank" rel="noopener">Dataset NusaRAG-Bench</a> ·
+        <a href="https://huggingface.co/ridloabelian/nusarag-mmbert-embed-onnx" target="_blank" rel="noopener">mmBERT 8K ONNX</a> ·
+        <a href="https://huggingface.co/ridloabelian/nusarag-qwen3-reranker-0.6b" target="_blank" rel="noopener">Qwen3-Reranker-0.6B</a> ·
+        <a href="https://github.com/ridloabelian/nusarag" target="_blank" rel="noopener">GitHub Source</a>
+      </p>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

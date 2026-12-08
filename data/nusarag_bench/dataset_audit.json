@@ -1,0 +1,43 @@
+{
+  "dataset_id": "ridloabelian/nusarag-bench",
+  "version": "1.0.0",
+  "license": "apache-2.0",
+  "domains_count": 8,
+  "clusters_partition": {
+    "train": 56,
+    "validation": 16,
+    "test": 24
+  },
+  "split_counts": {
+    "train": 4800,
+    "validation": 600,
+    "test_asymmetric_slang": 500,
+    "test_regional_codemix": 500,
+    "test_long_context_traps": 300,
+    "corpus_test": 200
+  },
+  "total_triplets": 6700,
+  "unique_normalized_queries": 6700,
+  "demo_kb_docs": 120,
+  "long_context_stats": {
+    "train_long_rows": 960,
+    "val_long_rows": 120,
+    "test_long_rows": 300,
+    "test_long_min_words": 797,
+    "test_long_max_words": 822
+  },
+  "register_distribution_train": {
+    "regional_codemix": 1379,
+    "wa_slang_abbrev": 1367,
+    "indo_english_urbantech": 713,
+    "asr_phonetic_typo": 654,
+    "formal_citizen": 687
+  },
+  "zero_leakage_checks": {
+    "cluster_overlap": 0,
+    "exact_query_overlap": 0,
+    "normalized_query_overlap": 0,
+    "exact_passage_overlap": 0,
+    "real_citizen_pii_count": 0
+  }
+}
