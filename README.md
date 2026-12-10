@@ -87,8 +87,17 @@ nusarag/
 └── LICENSE                 # Apache-2.0
 ```
 
-## License & Attribution
+## Local Packaging & Unit Tests
 
+```bash
+pip install -e ".[dev]"
+python -m compileall -q src scripts tests
+pytest -v
+```
+
+## License & Ecosystem Links
+
+- **Unified SDK & Starter Kit:** [`ridloabelian/nusastack`](https://github.com/ridloabelian/nusastack) · [`ridloabelian/nusastack-starter-kit`](https://github.com/ridloabelian/nusastack-starter-kit)
 - Codebase, benchmark dataset (`ridloabelian/nusarag-bench`), reranker (`ridloabelian/nusarag-qwen3-reranker-0.6b`), and Playground (`ridloabelian/nusarag-playground`): **Apache-2.0**.
 - Stage-1 embedder (`ridloabelian/nusarag-mmbert-embed-onnx`): **MIT** (following [`jhu-clsp/mmBERT-small`](https://huggingface.co/jhu-clsp/mmBERT-small)).
 - Baselines evaluated faithfully from [`LazarusNLP/all-indo-e5-small-v4`](https://huggingface.co/LazarusNLP/all-indo-e5-small-v4), [`madebyaris/rerank-indonesia`](https://huggingface.co/madebyaris/rerank-indonesia), [`Qwen/Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B), and [`google-research-datasets/tydiqa`](https://huggingface.co/datasets/google-research-datasets/tydiqa).
